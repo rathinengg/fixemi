@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>fixemi.in – Smart EMI Advisor</title>
+  <meta name="description" content="AI-powered EMI advisor. Know what you can safely afford before you buy." />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .glass {
+      background: rgba(255,255,255,0.75);
+      backdrop-filter: blur(12px);
+    }
+  </style>
+</head>
+<body class="bg-gradient-to-br from-indigo-50 via-sky-50 to-emerald-50 text-slate-800">
+
+<header class="sticky top-0 z-10 bg-slate-900/90 backdrop-blur text-white">
+  <div class="max-w-6xl mx-auto p-5 flex justify-between items-center">
+    <h1 class="text-2xl font-extrabold tracking-tight">fixemi<span class="text-blue-400">.in</span></h1>
+    <span class="text-sm text-slate-300">Salary-first finance</span>
+  </div>
+</header>
+
+<section class="max-w-6xl mx-auto px-6 py-12 text-center">
+  <h2 class="text-4xl md:text-5xl font-extrabold leading-tight">
+    Don’t buy first.<br class="hidden md:block" />
+    <span class="text-blue-600">Fix your EMI</span> first.
+  </h2>
+  <p class="mt-4 text-lg text-slate-600">
+    A smart assistant that tells you what you can <b>safely afford</b> — not what banks want to sell.
+  </p>
+</section>
+
+<section class="max-w-4xl mx-auto px-4 pb-24">
+  <div class="glass rounded-3xl shadow-2xl flex flex-col h-[75vh] border border-white">
+
+    <div id="chat" class="flex-1 overflow-y-auto space-y-4 p-5">
+      <div class="bg-white/90 p-4 rounded-2xl max-w-[85%] shadow">
+        👋 Hi! I’m <b>fixemi AI</b>.<br>
+        Tell me your <b>monthly income</b> to get started.
+      </div>
+    </div>
+
+    <div class="sticky bottom-0 bg-white/90 backdrop-blur border-t p-4 flex gap-2">
+      <button id="shareBtn" onclick="shareResult()" class="hidden flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-5 rounded-2xl font-semibold">
+        <span>📤</span> Share
+      </button>
+      <button id="waBtn" onclick="shareWhatsApp()" class="hidden flex items-center gap-2 bg-green-500 hover:bg-green-600 text-white px-5 rounded-2xl font-semibold">
+        <span>🟢</span> WhatsApp
+      </button>
+      <input id="userInput" type="number" placeholder="Type here…" class="flex-1 p-4 rounded-2xl border focus:ring-2 focus:ring-blue-400" />
+      <button onclick="nextStep()" class="bg-blue-600 hover:bg-blue-700 text-white px-6 rounded-2xl font-semibold">Send</button>
+      <button onclick="restartChat()" class="bg-slate-200 hover:bg-slate-300 px-5 rounded-2xl">Restart</button>
+    </div>
+  </div>
+</section>
+
+<footer class="text-center text-slate-500 py-6">© 2025 fixemi.in · Built for smarter buying</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<script>
+// ------------------------------
+// State
+// ------------------------------
+let step = 0;
+let income = 0;
+let savings = 0;
+let category = '';
+let price = 0;
+let downPayment = 0;
+let tenure = 0;
+let annualRate = 12;
+let tenureUnit = 'months';
+
+const chat = document.getElementById('chat');
+const input = document.getElementById('userInput');
+
+// ------------------------------
+// UI helpers
+// ------------------------------
+function bot(msg) {
+  const d = document.createElement('div');
+  d.className = 'bg-white/90 p-4 rounded-2xl max-w-[85%] shadow';
+  d.innerHTML = msg;
+  chat.appendChild(d);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function user(msg) {
+  const d = document.createElement('div');
+  d.className = 'bg-blue-600 text-white p-4 rounded-2xl max-w-[85%] ml-auto shadow';
+  d.innerText = msg;
+  chat.appendChild(d);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function restartChat() {
+  step = 0;
+  income = savings = price = downPayment = tenure = 0;
+  category = '';
+  annualRate = 12;
+  tenureUnit = 'months';
+  input.type = 'number';
+  input.value = '';
+  document.getElementById('shareBtn').classList.add('hidden');
+  document.getElementById('waBtn').classList.add('hidden');
+  chat.innerHTML = `<div class="bg-white/90 p-4 rounded-2xl max-w-[85%] shadow">👋 Hi! I’m <b>fixemi AI</b>.<br>Tell me your <b>monthly income</b> to get started.</div>`;
+}
+
+// ------------------------------
+// Flow
+// ------------------------------
+function nextStep() {
+  const val = input.value.trim();
+  if (!val) return;
+  user(val);
+  input.value = '';
+
+  if (step === 0) {
+    income = +val;
+    bot('Nice 👍 How much <b>savings</b> do you have?');
+    step++; return;
+  }
+
+  if (step === 1) {
+    savings = +val;
+    bot('What do you want to buy?<br>👉 Phone, Laptop, Bike, Car, Home Loan, or Other');
+    input.type = 'text';
+    step++; return;
+  }
+
+  if (step === 2) {
+    const choice = val.toLowerCase();
+    if (choice.includes('home')) { category = 'Home Loan'; tenureUnit = 'years'; }
+    else if (choice.includes('car')) category = 'Car';
+    else if (choice.includes('bike')) category = 'Bike';
+    else if (choice.includes('laptop')) category = 'Laptop';
+    else if (choice.includes('phone')) category = 'Phone';
+    else category = 'Other';
+
+    bot(`What is the <b>price</b> / loan amount for ${category}? (₹)`);
+    input.type = 'number';
+    step++; return;
+  }
+
+  if (step === 3) {
+    price = +val;
+    bot('How much <b>down payment</b> will you make? (₹)');
+    step++; return;
+  }
+
+  if (step === 4) {
+    downPayment = +val;
+    bot('What is the <b>annual interest rate</b>? (%)');
+    step++; return;
+  }
+
+  if (step === 5) {
+    annualRate = +val;
+    bot(category === 'Home Loan' ? 'Tenure in <b>years</b>?' : 'Tenure in <b>months</b>?');
+    step++; return;
+  }
+
+  if (step === 6) {
+    tenure = +val;
+    calculate();
+    step++; return;
+  }
+}
+
+// ------------------------------
+// Calculation
+// ------------------------------
+function calculate() {
+  const months = tenureUnit === 'years' ? tenure * 12 : tenure;
+  const monthlyRate = annualRate / 12 / 100;
+  const effectiveDown = Math.min(downPayment, price);
+  const loan = Math.max(price - effectiveDown, 0);
+
+  const emi = loan === 0 ? 0 :
+    (loan * monthlyRate * Math.pow(1 + monthlyRate, months)) /
+    (Math.pow(1 + monthlyRate, months) - 1);
+
+  const totalPayable = emi * months;
+  const totalInterest = totalPayable - loan;
+
+  const safe = category === 'Home Loan' ? income * 0.30 : income * 0.18;
+
+  let verdict = 'Safe';
+  let color = 'text-green-600';
+  let badge = '🟢';
+
+  if (emi > safe * 1.3) {
+    verdict = 'High Risk';
+    color = 'text-red-600';
+    badge = '🔴';
+  } else if (emi > safe) {
+    verdict = 'Moderate Risk';
+    color = 'text-yellow-600';
+    badge = '🟡';
+  }
+
+  const score = Math.max(0, Math.min(100, Math.round(100 - (emi / income) * 100)));
+  const extraPercent = loan > 0 ? Math.round((totalInterest / loan) * 100) : 0;
+
+  const tip = category === 'Home Loan'
+    ? 'Home loan EMIs can be higher, but must allow savings.'
+    : category === 'Car'
+      ? 'Car value depreciates fast. Avoid long tenure.'
+      : category === 'Bike'
+        ? 'Bike EMI should not replace investments.'
+        : category === 'Laptop'
+          ? 'Tech depreciates quickly. Keep EMI short.'
+          : category === 'Phone'
+            ? 'Upgrade only if EMI fits your lifestyle.'
+            : 'Ensure this EMI does not block savings.';
+
+  document.getElementById('shareBtn').classList.remove('hidden');
+  document.getElementById('waBtn').classList.remove('hidden');
+
+  bot(`
+    <div id="resultCard" class="bg-white p-6 rounded-3xl shadow-2xl relative w-[360px] text-slate-800">
+      <div class="absolute top-3 right-4 text-xs text-slate-400 font-semibold">fixemi.in</div>
+      <div class="text-center mb-4"><div class="text-xl font-extrabold">fixemi.in</div><div class="text-sm text-slate-500">Smart EMI Advisor</div></div>📊 <b>${category} EMI Summary</b><br>
+      EMI: ₹${emi.toFixed(0)} (${tenure} ${tenureUnit})<br>
+      Total Interest: ₹${totalInterest.toFixed(0)}<br>
+      Total Payable: ₹${totalPayable.toFixed(0)}<br>
+      <span class="font-bold ${color}">Risk: ${badge} ${verdict}</span><br>
+      Score: <b>${score}/100</b><br>
+      <span class="text-red-600">⚠️ You pay ₹${totalInterest.toFixed(0)} extra (${extraPercent}%)</span><br>
+      <i>${tip}</i>
+    </div>
+  `);
+}
+
+// ------------------------------
+// Sharing
+// ------------------------------
+function shareResult() {
+  const card = document.getElementById('resultCard');
+  if (!card) return alert('Please calculate EMI first');
+
+  html2canvas(card, { backgroundColor: '#ffffff', scale: 2 }).then(canvas => {
+    const link = document.createElement('a');
+    link.download = 'fixemi-result-fixemi.in.png';
+    link.href = canvas.toDataURL();
+    link.click();
+  });
+}
+
+function shareWhatsApp() {
+  const card = document.getElementById('resultCard');
+  if (!card) return alert('Please calculate EMI first');
+
+  html2canvas(card, { backgroundColor: '#ffffff' }).then(canvas => {
+    canvas.toBlob(blob => {
+      const file = new File([blob], 'fixemi-result.png', { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        navigator.share({
+          files: [file],
+          title: 'My fixemi Result',
+          text: 'Check my EMI analysis from fixemi.in'
+        });
+      } else {
+        const url = encodeURIComponent('Check my EMI result from fixemi.in');
+        window.open(`https://wa.me/?text=${url}`, '_blank');
+      }
+    });
+  });
+}
+
+// ------------------------------
+// Manual test checklist (lightweight tests)
+// 1) Complete flow and ensure no console errors
+// 2) Verify Share/WhatsApp buttons appear only after result
+// 3) Restart hides share buttons and resets flow
+// ------------------------------
+</script>
+
+</body>
+</html>
